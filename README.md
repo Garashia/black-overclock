@@ -1,6 +1,6 @@
 # BLACK//OVERCLOCK — Signal Engine 2
 
-Seeded original Black MIDI rhythm game. No character panel, samples, existing songs, or external synthesizer dependencies.
+Seeded original Black MIDI rhythm game. No character panel, existing songs, or external synthesizer dependencies. Selected freely licensed note samples are bundled.
 
 - 80–500 BPM, 1–64 beats per bar, denominators 4 or 8, five note-density levels, three difficulty levels.
 - Industrial FM, gabber, speedcore, breakcore and hybrid arrangements. Repeating rhythmic cells with mutations at phrase boundaries, accents, contrasting sections, and fills.
@@ -25,3 +25,8 @@ Open index.html in a modern browser with Web Audio API. Select PLAY or LISTEN.
 - [Irish traditional music – Indiana University Archives of Traditional Music](https://guides.libraries.indiana.edu/c.php?g=1307364&p=9645126).
 - [Barney McKenna – Dictionary of Irish Biography](https://www.dib.ie/biography/mckenna-barney-bernard-noel-banjo-barney-a10003).
 - [Irish Traditional Music Archive – Tin-whistle players](https://www.itma.ie/playlists/tin-whistle/).
+
+## Sample-backed folk / Heavy Gabber update
+- CELTIC FOLK uses local FluidR3_GM fiddle, banjo, whistle and steel-guitar note samples. AABB phrases with repeated melodic cells, cadences and less masking by Black MIDI layers in the early sections. The sample source and modifications are documented in [SOUND-LICENSE.md](SOUND-LICENSE.md).
+- HEAVY GABBER is an original hybrid preset: four-on-the-floor distorted low kick, downtuned guitar-sample power chords and palm-muted-style riffs, fuzz, and breakdown/fill sections. HEAVY TUNE adjusts pitch in semitones (−12 to 0).
+- Both genres decode the bundled CC BY samples before playback and render the same sample-backed audio to WAV. Synthesized bodhrán-like percussion, drones and Black MIDI remain part of the mix. No track recordings are included.
