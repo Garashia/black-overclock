@@ -2,7 +2,7 @@
 
 Seeded original Black MIDI rhythm game. No character panel, samples, existing songs, or external synthesizer dependencies.
 
-- 80–500 BPM, 1/4–64/4, five note-density levels, three difficulty levels.
+- 80–500 BPM, 1–64 beats per bar, denominators 4 or 8, five note-density levels, three difficulty levels.
 - Industrial FM, gabber, speedcore, breakcore and hybrid arrangements. Repeating rhythmic cells with mutations at phrase boundaries, accents, contrasting sections, and fills.
 - Mutant FM: phrase-dependent phase modulation patches, resonant subtractive synth, detuned saw stacks and metallic feedback synthesis. Each can also be selected independently. Drive adjusts modulation depth, saturation and resonance.
 - Stereo synthesis, 44.1 kHz; drum saturation, dynamic kick ducking, stereo panning, cross-channel echo and peak control. Original generated audio.
@@ -18,3 +18,10 @@ Seeded original Black MIDI rhythm game. No character panel, samples, existing so
 - [Hardstyle kick distortion and EQ, Native Instruments](https://www.native-instruments.com/blogs/blog/hardstyle-music).
 
 Open index.html in a modern browser with Web Audio API. Select PLAY or LISTEN.
+
+## Celtic Folk mode
+- Original Irish-session-inspired melodic material: AABB sections, modal stepwise motifs, fiddle and tenor-banjo-like voices, tin-whistle ornaments, open-fifth drones and bodhrán-like percussion. Dense diatonic octave cascades become a Black MIDI variation; no tunes or recordings are copied.
+- Selecting CELTIC FOLK presets 160 quarter-note BPM, 6/8, FOLK SESSION synthesis. Select 4/4 for a reel-like alternative, or 9/8 for a slip-jig-like pattern. Both 1–64 numerator and /4 or /8 denominator are supported for all genres.
+- [Irish traditional music – Indiana University Archives of Traditional Music](https://guides.libraries.indiana.edu/c.php?g=1307364&p=9645126).
+- [Barney McKenna – Dictionary of Irish Biography](https://www.dib.ie/biography/mckenna-barney-bernard-noel-banjo-barney-a10003).
+- [Irish Traditional Music Archive – Tin-whistle players](https://www.itma.ie/playlists/tin-whistle/).
