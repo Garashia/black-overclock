@@ -8,12 +8,14 @@ const MODES={
  gabber:{name:'GABBER',bpm:180,kick:'solid',scale:[0,2,3,5,7,8,10],drive:1.5},
  speedcore:{name:'SPEEDCORE',bpm:340,kick:'rapid',scale:[0,1,3,5,7,8,10],drive:2.2},
  breakcore:{name:'BREAKCORE',bpm:220,kick:'break',scale:[0,2,3,5,7,8,10],drive:1.35},
+ industrial:{name:'INDUSTRIAL FM',bpm:196,kick:'hybrid',scale:[0,1,3,5,6,8,10],drive:2.5},
  hybrid:{name:'CHAOS FUSION',bpm:260,kick:'hybrid',scale:[0,1,3,5,7,8,10],drive:1.85}
 };
+const PATCHES={mutate:'MUTANT FM',acid:'ACID RESONANCE',rave:'RAVE ARRAY',metal:'METAL FEEDBACK'};
 const DIFF={normal:{rate:5.2,laneGap:.21,window:.145,chord:.08},hard:{rate:9.2,laneGap:.135,window:.125,chord:.22},overload:{rate:14,laneGap:.095,window:.105,chord:.44}};
 function config(raw={}){
  let n=(v,def,a,b)=>clamp(Number.isFinite(+v)&&v!==''?Math.round(+v):def,a,b);
- return {seed:String(raw.seed||'AOI-001').slice(0,48),genre:MODES[raw.genre]?raw.genre:'hybrid',bpm:n(raw.bpm,260,80,500),meter:n(raw.meter,7,1,64),density:n(raw.density,3,1,5),duration:n(raw.duration,30,15,90),difficulty:DIFF[raw.difficulty]?raw.difficulty:'hard'};
+ return {seed:String(raw.seed||'MUTATION-001').slice(0,48),genre:MODES[raw.genre]?raw.genre:'industrial',bpm:n(raw.bpm,196,80,500),meter:n(raw.meter,7,1,64),density:n(raw.density,3,1,5),duration:n(raw.duration,30,15,90),difficulty:DIFF[raw.difficulty]?raw.difficulty:'hard',patch:PATCHES[raw.patch]?raw.patch:'mutate',intensity:n(raw.intensity,75,0,100)};
 }
 function pitch(scale,degree,root){const oct=Math.floor(degree/7),i=(degree%7+7)%7;return root+scale[i]+oct*12}
 function groupsFor(n){if(n<=4)return[n];let rem=n,out=[];if(n%4===0)return Array(n/4).fill(4);while(rem>0){const g=rem===4?2:rem%3===0?3:rem===1?1:rem===2?2:3;out.push(g);rem-=g}return out}
@@ -22,36 +24,51 @@ function compose(raw){
  bars=Math.max(1,Math.round(c.duration/(c.meter*beat))),beats=bars*c.meter,duration=beats*beat,sub=4,step=beat/sub,steps=beats*sub;
  const key=45+Math.floor(r()*8),groups=groupsFor(c.meter),accents=new Set([0]);let acc=0;for(let g of groups){acc+=g;if(acc<c.meter)accents.add(acc)}
  const progression=[[0,5,3,6],[0,3,5,4],[0,6,5,1]][Math.floor(r()*3)],motif=Array.from({length:8},(_,i)=>i===0?0:[0,2,3,4,5,6,7,9][Math.floor(r()*8)]);
- const music=[],pulses=[],sections=[],add=(t,type,p,d,v)=>music.push({t,type,p:clamp(Math.round(p),0,127),d:Math.max(.012,Math.min(d,duration-t)),v:clamp(v,.01,1)});
+ const music=[],pulses=[],sections=[],add=(t,type,p,d,v,voice=0)=>music.push({t,type,voice,p:clamp(Math.round(p),0,127),d:Math.max(.012,Math.min(d,duration-t)),v:clamp(v,.01,1)});
  const breakK=[0,3,8,10,14],breakS=[4,7,12,15],fillK=[0,2,3,6,8,11,14,15];
- let lastSection=-1;let patternFlip=false;
+ let lastSection=-1;let patternFlip=false,mutation=0;
+ // Repeat an eight-step cell; mutate only at phrase boundaries. The industrial
+ // voice may substitute a tritone or chromatic answer, rather than white noise.
+ const cells=[[0,0,1,0,3,0,5,1],[0,3,0,6,0,1,4,0],[0,0,4,1,0,5,3,6]],cell=cells[Math.floor(r()*cells.length)];
+ const bassMask=[0,3,6,8,10,13],leadMask=[0,2,5,7,8,11,14];
  for(let i=0;i<steps;i++){
   const t=i*step,b=Math.floor(i/sub),phase=i%sub,bar=Math.floor(b/c.meter),beatIn=b%c.meter,accent=phase===0&&accents.has(beatIn),phrase=Math.floor(b/8),local=i%16;
   const frac=b/beats,section=frac<.16?0:frac<.43?1:frac<.59?2:frac<.79?3:4;
   if(section!==lastSection){sections.push({t,name:['BUILD','DROP I','BREAK','DROP II','FINALE'][section]});lastSection=section;}
-  if(i%32===0)patternFlip=r()>.62;
+  if(i%32===0){patternFlip=r()>.62;mutation=Math.floor(r()*4);}
   const energy=[.65,1,.38,1.05,1.17][section],root=key+mode.scale[progression[Math.floor(b/4)%4]],breakBeat=mode.kick==='break'||mode.kick==='hybrid'&&(section===2||phrase%3===2);
   let kick=breakBeat?(patternFlip?fillK:breakK).includes(local):phase===0;
   if(!breakBeat&&mode.kick==='rapid'&&section!==2&&phase===2&&(b%4!==3||r()<.55))kick=true;
   if(!breakBeat&&section===4&&phase===3&&b%4===3)kick=true;
   if(section===2&&!breakBeat&&b%2===1)kick=false;
+  if(c.genre==='industrial'&&section>=1&&section!==2&&b%8===7&&[1,3].includes(phase))kick=true;
+  if(section===0&&b%8===7&&phase>=2)kick=false;
   const snare=breakBeat?breakS.includes(local):phase===0&&b%4===2;
   const hat=(phase===2||section!==2&&phase===0||breakBeat&&local%3===1);
-  if(kick)add(t,'kick',36,Math.min(beat*.82,.26),accent?.95:.82);
-  if(snare)add(t,'snare',38,Math.min(beat*.8,.115),.56+(.12*r()));
-  if(hat)add(t,'hat',42,Math.min(step*1.2,.065),.25+.13*r());
-  if(phase===0||phase===2&&section!==2){
-   const bassPitch=root-12+((b%8===7&&phase===2)?12:0);
-   add(t,'bass',bassPitch,Math.min(step*1.8,.18),.40*energy);
+  if(kick)add(t,'kick',36,Math.min(beat*.92,.30),accent?1:.87,accent?2:section===2?0:1);
+  if(snare)add(t,'snare',38,Math.min(beat*.8,.145),.67+(.14*r()),section===4||patternFlip?1:0);
+  if(hat)add(t,'hat',phase===2&&b%4===3?46:42,Math.min(step*1.2,.095),.31+.17*r(),phase===2?1:0);
+  const industrial=c.genre==='industrial',driveCell=industrial||c.genre==='hybrid';
+  const bassOn=section===2?phase===0&&b%2===0:driveCell?bassMask.includes(local):phase===0||phase===2;
+  if(bassOn){
+   const bassDegree=driveCell?cell[(local>>1)%8]:0;
+   const bassPitch=pitch(mode.scale,bassDegree,root-12)+((b%8===7&&phase===2)?12:0);
+   add(t,'bass',bassPitch,Math.min(step*(phase===3?2.8:2.15),.26),(.64+(accent?.17:0))*energy,(mutation+(phase===3?1:0))%4);
   }
-  const degree=motif[(Math.floor(i/2)+phrase*2)%8] + (patternFlip&&b%8===7?2:0);
+  const degree=industrial?cell[(Math.floor(i/2)+((phrase%4===3)?2:0))%8]+(patternFlip&&b%8===7?1:0):motif[(Math.floor(i/2)+phrase*2)%8]+(patternFlip&&b%8===7?2:0);
   const lead=pitch(mode.scale,degree,root+12);
-  const playLead=phase%2===0||section>0&&section!==2&&r()<.48;
-  if(playLead)add(t,'lead',lead,Math.min(step*1.55,.15),.38*energy);
+  const playLead=section===2?phase===0&&b%2===0:driveCell?leadMask.includes(local)||section>=3&&local===15:phase%2===0||section>0&&section!==2&&r()<.36;
+  if(playLead){
+   const vo=(mutation+(section===3?2:section===4?1:0))%4;
+   add(t,'lead',lead,Math.min(step*(local%4===0?3.6:1.65),.34),(.69+(accent?.18:0))*energy,vo);
+   if(section>=1&&section!==2&&local%8===0)add(t,'lead',clamp(lead+(industrial?6:7),0,127),Math.min(step*2.2,.18),.37*energy,(vo+1)%4);
+  }
   // Dense but harmonically constrained: mirrored arpeggios, octaves and chord-tone clouds.
   // Every generated note is real MIDI/audio data, not visual decoration.
   let layers=Math.round((c.density*2.4+((section===1||section===3||section===4)?c.density*1.75:0))*energy);
-  if(section===2)layers=Math.max(1,Math.round(layers*.43));
+  if(section===2)layers=Math.max(1,Math.round(layers*.30));
+  if(c.density<5&&local%8===3)layers=Math.max(1,Math.round(layers*.4));
+  if(local%16===15&&section!==2)layers=Math.round(layers*1.55);
   const subdivisionBurst=(section>=3&&c.density>=4&&i%8===7)?2:1;
   for(let burst=0;burst<subdivisionBurst;burst++){
    const when=t+burst*step*.5,used=new Set();
@@ -60,7 +77,7 @@ function compose(raw){
     const deg=mirror+[0,2,4,6,7,9,11][(j+Math.floor(i/2))%7]+(j%4===3&&r()<.22?1:0);
     const note=clamp(pitch(mode.scale,deg,root+octave*12),28,108);
     if(used.has(note)||when>=duration)continue;used.add(note);
-    add(when,'black',note,Math.min(step*(burst?.40:.78),.085),(.055+.027*r())*energy);
+    add(when,'black',note,Math.min(step*(burst?.40:.78),.085),(.065+.04*r())*energy, (j+mutation)%2);
    }
   }
   if(kick||snare||playLead||accent)pulses.push({t,beat:b,phase,kick,snare,lead,accent,energy});
@@ -88,42 +105,115 @@ function makeChart(c,pulses,duration){
  }
  return chart.sort((a,b)=>a.t-b.t||a.lane-b.lane);
 }
-const RATE=22050;
+// Original stereo DSP: cached note voices, section-controlled patch mutations,
+// phase modulation, resonant subtractive synthesis, multistage kick saturation.
+const RATE=44100,TAU=Math.PI*2;
+const sat=(v,d=1)=>Math.tanh(v*d);
+const tri=x=>2*Math.abs(2*(x-Math.floor(x+.5)))-1;
+// PolyBLEP reduces oscillator discontinuities without fragile oversampling.
+function blep(p,dt){if(p<dt){p/=dt;return p+p-p*p-1}if(p>1-dt){p=(p-1)/dt;return p*p+p+p+1}return 0}
+function saw(p,dt){p-=Math.floor(p);return 2*p-1-blep(p,dt)}
+function square(p,dt){p-=Math.floor(p);return (p<.5?1:-1)+blep(p,dt)-blep((p+.5)%1,dt)}
 function makeBank(song){
- const random=rng(song.config.seed+'#synthesis'),mode=MODES[song.config.genre],beat=song.beat,kickDur=Math.min(.29,beat*.94),bank=new Map();
- function instrument(type,pitch){
-  const key=type+':'+pitch;if(bank.has(key))return bank.get(key);
-  let len=type==='kick'?kickDur:type==='snare'?.145:type==='hat'?.078:type==='bass'?.23:type==='lead'?.22:.105;
-  let n=Math.ceil(len*RATE),a=new Float32Array(n),f=440*Math.pow(2,(pitch-69)/12),phase=0,old=0;
-  for(let i=0;i<n;i++){const t=i/RATE,q=i/n;let v=0;
-   if(type==='kick'){
-    const hz=47+112*Math.exp(-t*48);phase+=2*Math.PI*hz/RATE;
-    const body=Math.sin(phase)+.46*Math.sin(phase*2)+.18*Math.sin(phase*4);
-    v=Math.tanh(mode.drive*body)*(Math.exp(-t/Math.max(.042,kickDur*.48))*(1-q)**.65)+.18*(random()*2-1)*Math.exp(-t*150);
-   }else if(type==='snare'){
-    const noise=random()*2-1;v=(noise*.72+Math.sin(2*Math.PI*170*t)*.28)*Math.exp(-t*31);
-   }else if(type==='hat'){
-    const noise=random()*2-1;v=(noise-old)*.55*Math.exp(-t*57);old=noise;
+ const mode=MODES[song.config.genre],beat=song.beat,amount=song.config.intensity/100,kickDur=Math.min(.34,beat*.97),bank=new Map();
+ function instrument(type,pitch,voice=0){
+ const key=type+':'+pitch+':'+voice;if(bank.has(key))return bank.get(key);
+ const random=rng(song.config.seed+'#synth#'+key);
+ const len=type==='kick'?kickDur:type==='snare'?.19:type==='hat'?(pitch===46?.17:.075):type==='bass'?.32:type==='lead'?.37:.12;
+ const n=Math.ceil(len*RATE),a=new Float32Array(n),f=440*Math.pow(2,(pitch-69)/12);
+ let phase=0,phase2=.23,phase3=.51,noiseOld=0,lp=0,mid=0,lp2=0,fb=0,decim=0,held=0;
+ const patch=song.config.patch==='mutate'?['fm','acid','rave','metal'][voice%4]:({acid:'acid',rave:'rave',metal:'metal'})[song.config.patch]||'fm';
+ for(let i=0;i<n;i++){
+  const t=i/RATE,q=i/n;let v=0;
+  if(type==='kick'){
+   const hz=(voice===2?48:43)+185*Math.exp(-t*76)+55*Math.exp(-t*20);
+   phase+=TAU*hz/RATE;
+   const sub=Math.sin(phase),attack=Math.exp(-t*88);
+   const body=sub+.64*Math.sin(phase*2)+.27*Math.sin(phase*3)+.14*Math.sin(phase*6);
+   // Midrange pre-emphasis into nonlinear drive, then a second clip stage.
+   lp+=.034*(body-lp);const pre=body-lp*.70;
+   const crunch=sat(sat(pre*(1.3+amount*2.4),mode.drive)*2.1+sub*.62,2.4);
+   lp2+=.35*(crunch-lp2);
+   const tail=Math.exp(-t/(kickDur*.75))*(1-Math.pow(q,4));
+   v=(.50*sub+.79*lp2)*tail+.23*(random()*2-1)*attack+.15*Math.sin(TAU*1200*t)*attack;
+  }else if(type==='snare'){
+   const white=random()*2-1;lp+=.14*(white-lp);
+   const metal=Math.sin(TAU*176*t+2.8*Math.sin(TAU*307*t))+.4*Math.sin(TAU*472*t);
+   v=sat((white-lp)*.9+metal*.42*Math.exp(-t*19),1.7+amount)*Math.exp(-t*(voice?18:26));
+  }else if(type==='hat'){
+   const white=random()*2-1;lp+=.29*(white-lp);const noise=white-lp;
+   const metal=(Math.sign(Math.sin(TAU*3973*t))*Math.sign(Math.sin(TAU*2741*t)) + .4*Math.sin(TAU*7237*t));
+   v=sat(noise*.78+metal*.33,1.6)*Math.exp(-t*(pitch===46?17:60));
+  }else if(type==='black'){
+   // Fast, quieter phase modulation for dense Black MIDI layers.
+   const ph=TAU*f*t,idx=(.6+amount*1.4)*Math.exp(-t*32);
+   v=(Math.sin(ph+idx*Math.sin(ph*(voice?2.01:3)))+.17*Math.sin(ph*2))*Math.exp(-t*20)*Math.min(1,t/.0025);
+  }else{
+   const bass=type==='bass',dt=Math.min(.23,f/RATE),sweep=voice===3?1+.16*Math.exp(-t*24):1;
+   phase+=dt*sweep;phase2+=dt*(1.007+voice*.002);phase3+=dt*(.991-voice*.002);
+   const env=Math.exp(-t/(bass?.21:.17)),atk=Math.min(1,t/(bass?.003:.006));let wave;
+   if(patch==='acid'){
+    // Envelope-swept two-pole resonant filter, accented and saturated.
+    const cutoff=Math.min(6500,(bass?145:260)+(1200+3400*amount+voice*290)*Math.exp(-t*(9+voice*2)));
+    const g=2*Math.sin(Math.PI*cutoff/RATE),damp=.33+(1-amount)*.37;
+    const input=voice%2?square(phase,dt):saw(phase,dt);lp+=g*mid;mid+=g*(input-lp-damp*mid);
+    wave=sat(lp+.14*mid,2.1+amount*2.5);
+   }else if(patch==='rave'){
+    const stack=.42*saw(phase,dt)+.28*saw(phase2,dt)+.28*saw(phase3,dt)+.20*square(phase*.5,dt*.5);
+    const cut=.14+.30*Math.exp(-t*9);lp+=cut*(stack-lp);wave=sat(lp+stack*.33,2.2+amount*2.4);
    }else{
-    phase=2*Math.PI*f*t;let wave=Math.sin(phase);
-    if(type==='bass')wave=Math.tanh(1.9*(Math.sin(phase)+.48*Math.sin(phase*2)+.22*Math.sin(phase*3)));
-    if(type==='lead')wave=(Math.sin(phase)+.36*Math.sin(2*phase)+.23*Math.sin(3*phase)+.12*Math.sin(4*phase))*.58;
-    if(type==='black')wave=(Math.sin(phase)+.21*Math.sin(phase*2)+.12*Math.sin(phase*3))*.72;
-    v=wave*Math.min(1,t/.004)*Math.exp(-t/(type==='bass'?.15:.075));
+    const ratio=patch==='metal'?2.71+voice*.37:[1,2,3.01,1.5][voice%4];
+    const index=(1.1+amount*(patch==='metal'?10:6)+voice*.45)*Math.exp(-t*(6+voice*3));
+    const m2=Math.sin(TAU*phase*ratio+(.7+amount*2.8)*Math.sin(TAU*phase*(patch==='metal'?4.17:2)));
+    const car=Math.sin(TAU*phase+index*m2+fb*(patch==='metal'?1.6:.66)*amount);
+    fb=.65*fb+.35*car;
+    wave=sat(car+.36*Math.sin(TAU*phase*2+index*.4*Math.sin(TAU*phase*3))+.26*tri(phase),1.6+amount*2.4);
+    if(patch==='metal'){if(i%(2+Math.round(amount*3))===0)held=Math.round(wave*(24-amount*16))/(24-amount*16);wave=wave*.65+held*.35}
    }
-   a[i]=v;
-  }bank.set(key,a);return a;
+   if(bass)wave=.68*wave+.55*Math.sin(TAU*phase);
+   v=wave*env*atk;
+  }
+  a[i]=Number.isFinite(v)?v:0;
+ }
+ bank.set(key,a);return a;
  }return instrument;
 }
 async function renderPCM(song,onProgress=()=>{},cancel=()=>false){
- const samples=new Float32Array(Math.ceil((song.duration+.24)*RATE)),get=makeBank(song),events=song.music,levels={kick:.56,snare:.28,hat:.15,bass:.25,lead:.19,black:.11};
+ const frames=Math.ceil((song.duration+.30)*RATE),left=new Float32Array(frames),right=new Float32Array(frames),get=makeBank(song),events=song.music;
+ const drum=new Float32Array(frames),duck=new Float32Array(frames),amount=song.config.intensity/100;
+ const levels={kick:.86,snare:.39,hat:.23,bass:.51,lead:.52,black:.19},kickTail=Math.min(song.beat*.9,.19),tau=Math.max(.022,kickTail*.36);
+ for(const e of events)if(e.type==='kick'){const start=Math.round(e.t*RATE);for(let j=0;j<kickTail*RATE&&start+j<frames;j++){let d=.79*Math.exp(-j/RATE/tau);if(d>duck[start+j])duck[start+j]=d}}
  for(let e=0;e<events.length;e++){
-  const n=events[e],src=get(n.type,n.p),start=Math.round(n.t*RATE),isDrum=['kick','snare','hat'].includes(n.type),end=Math.min(src.length,Math.round((isDrum?Math.max(n.d,src.length/RATE):n.d+.025)*RATE),samples.length-start),amp=n.v*levels[n.type],release=Math.min(end,Math.round(.018*RATE));
-  for(let j=0;j<end;j++){const env=isDrum?1:Math.min(1,(end-j)/release);samples[start+j]+=src[j]*amp*env}
-  if(e%400===399){onProgress(e/events.length*.9);await new Promise(resolve=>setTimeout(resolve,0));if(cancel())throw Error('cancelled')}
+  const n=events[e],src=get(n.type,n.p,n.voice||0),start=Math.round(n.t*RATE),isDrum=['kick','snare','hat'].includes(n.type);
+  const end=Math.min(src.length,Math.ceil((isDrum?src.length/RATE:n.d+.045)*RATE),frames-start),amp=n.v*levels[n.type],release=Math.min(end,Math.round(.025*RATE));
+  const pan=n.type==='black'?((n.p%13)/12*1.65-.825):n.type==='lead'?((n.voice%4)-1.5)*.27:n.type==='hat'?.24:0;
+  const gl=Math.sqrt(1-pan),gr=Math.sqrt(1+pan),echo=n.type==='lead'?Math.round(song.beat*.75*RATE):0;
+  for(let j=0;j<end;j++){
+   const env=isDrum?1:Math.min(1,(end-j)/Math.max(1,release)),s=src[j]*amp*env,k=start+j;
+   if(n.type==='kick'||n.type==='snare')drum[k]+=s;else{
+    left[k]+=s*gl;right[k]+=s*gr;
+    if(echo&&k+echo<frames){left[k+echo]+=s*gr*.21;right[k+echo]+=s*gl*.21}
+   }
+  }
+  if(e%500===499){onProgress(e/events.length*.84);await new Promise(resolve=>setTimeout(resolve,0));if(cancel())throw Error('cancelled')}
  }
- let peak=.01;for(let i=0;i<samples.length;i++){samples[i]=Math.tanh(samples[i]*1.45)*.81;peak=Math.max(peak,Math.abs(samples[i]))}
- onProgress(1);return {samples,rate:RATE,peak};
+ let peak=0,rms=0;const mono=new Float32Array(frames);let env=0,gain=1,lastL=0,lastR=0,hpL=0,hpR=0;
+ for(let i=0;i<frames;i++){
+  const side=1-duck[i]*(.72+amount*.28),l=drum[i]+left[i]*side,r=drum[i]+right[i]*side;
+  hpL=.997*(hpL+l-lastL);lastL=l;hpR=.997*(hpR+r-lastR);lastR=r;
+  const p=Math.max(Math.abs(hpL),Math.abs(hpR));env+= (p-env)*(p>env?.016:.0008);
+  const target=env>.56?Math.pow(.56/env,.65):1;gain+=(target-gain)*(target<gain?.009:.001);
+  left[i]=sat(hpL*gain*(1.16+amount*.43),1)*.89;right[i]=sat(hpR*gain*(1.16+amount*.43),1)*.89;
+  mono[i]=(left[i]+right[i])*.5;peak=Math.max(peak,Math.abs(left[i]),Math.abs(right[i]));rms+=(left[i]*left[i]+right[i]*right[i])*.5;
+ }
+ onProgress(1);return {samples:mono,channels:[left,right],rate:RATE,peak,rms:Math.sqrt(rms/frames)};
+}
+function toWAV(pcm){
+ const ch=pcm.channels||[pcm.samples],length=ch[0].length,buf=new ArrayBuffer(44+length*ch.length*2),v=new DataView(buf);
+ const tag=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ tag(0,'RIFF');v.setUint32(4,buf.byteLength-8,true);tag(8,'WAVE');tag(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch.length,true);v.setUint32(24,pcm.rate,true);v.setUint32(28,pcm.rate*ch.length*2,true);v.setUint16(32,ch.length*2,true);v.setUint16(34,16,true);tag(36,'data');v.setUint32(40,length*ch.length*2,true);
+ for(let i=0,k=44;i<length;i++)for(let c of ch){v.setInt16(k,Math.round(clamp(c[i],-1,1)*32767),true);k+=2}
+ return new Uint8Array(buf);
 }
 function vlq(n){n=Math.max(0,Math.round(n));const a=[n&127];for(n>>=7;n;n>>=7)a.unshift((n&127)|128);return a}
 const u16=n=>[(n>>8)&255,n&255],u32=n=>[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255],str=s=>Array.from(s,c=>c.charCodeAt(0));
@@ -136,6 +226,6 @@ function toMIDI(song){
  track.push(...vlq(Math.max(0,song.beats*ppq-tick)),255,47,0);
  return Uint8Array.from([...str('MThd'),...u32(6),...u16(0),...u16(1),...u16(ppq),...str('MTrk'),...u32(track.length),...track]);
 }
-const api={config,compose,toMIDI,renderPCM,MODES,DIFF,groupsFor};
+const api={config,compose,toMIDI,toWAV,renderPCM,MODES,PATCHES,DIFF,groupsFor};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Overclock=api;
 })(typeof window!=='undefined'?window:globalThis);

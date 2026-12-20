@@ -1,12 +1,20 @@
-# BLACK//OVERCLOCK
+# BLACK//OVERCLOCK — Signal Engine 2
 
-Original browser rhythm game featuring AOI. Seeded composition and a separate four-lane chart. No external sample packs or song recordings.
+Seeded original Black MIDI rhythm game. No character panel, samples, existing songs, or external synthesizer dependencies.
 
-- 80–500 BPM, 1/4–64/4 meter, five density levels, three playable difficulty levels.
-- Gabber-inspired distorted kicks, speedcore-inspired subdivisions, breakcore-inspired syncopation, hybrid arrangements.
-- Seeds reproduce musical events; sections, motifs, harmonic progression and meter accents structure the random variations.
-- Audio synthesized offline at 22.05 kHz using the generated events; Standard MIDI File export includes musical events and meter/tempo. MIDI playback depends on the external instrument.
-- D/F/J/K or touch pads; Space/Escape pauses. Target duration rounds to a complete bar; long measures may exceed the requested target.
-- Research: Norient, Black MIDI; research on gabber music and Dutch hardcore culture; higher-tempo hardcore derivatives.
+- 80–500 BPM, 1/4–64/4, five note-density levels, three difficulty levels.
+- Industrial FM, gabber, speedcore, breakcore and hybrid arrangements. Repeating rhythmic cells with mutations at phrase boundaries, accents, contrasting sections, and fills.
+- Mutant FM: phrase-dependent phase modulation patches, resonant subtractive synth, detuned saw stacks and metallic feedback synthesis. Each can also be selected independently. Drive adjusts modulation depth, saturation and resonance.
+- Stereo synthesis, 44.1 kHz; drum saturation, dynamic kick ducking, stereo panning, cross-channel echo and peak control. Original generated audio.
+- Live spectrum analyzer, listen-only mode, MIDI export and rendered stereo WAV export (available after synthesis).
+- D/F/J/K or touch pads. Space/Escape pauses. Target length rounds to a complete bar.
+- MIDI stores notes, tempo and time signature; it does not encode the original DSP timbre. WAV preserves the rendered audio.
 
-Open index.html in a modern browser (Web Audio API required). Start via PLAY.
+## Background reading
+
+- Yuzo Koshiro interview on automated composition, [Red Bull Music Academy](https://daily.redbullmusicacademy.com/2014/09/yuzo-koshiro-interview/) and [Sega-16](https://www.sega-16.com/2008/02/interview-yuzo-koshiro/).
+- [FM synthesis, Carnegie Mellon](https://www.cs.cmu.edu/~music/icm-online/readings/fm-synthesis/index.html).
+- [Acid synthesis and filter envelopes, Roland](https://articles.roland.com/beyond-acid-pushing-the-tb-303-into-new-sonic-territory/).
+- [Hardstyle kick distortion and EQ, Native Instruments](https://www.native-instruments.com/blogs/blog/hardstyle-music).
+
+Open index.html in a modern browser with Web Audio API. Select PLAY or LISTEN.
