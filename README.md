@@ -30,3 +30,9 @@ Open index.html in a modern browser with Web Audio API. Select PLAY or LISTEN.
 - CELTIC FOLK uses local FluidR3_GM fiddle, banjo, whistle and steel-guitar note samples. AABB phrases with repeated melodic cells, cadences and less masking by Black MIDI layers in the early sections. The sample source and modifications are documented in [SOUND-LICENSE.md](SOUND-LICENSE.md).
 - HEAVY GABBER is an original hybrid preset: four-on-the-floor distorted low kick, downtuned guitar-sample power chords and palm-muted-style riffs, fuzz, and breakdown/fill sections. HEAVY TUNE adjusts pitch in semitones (−12 to 0).
 - Both genres decode the bundled CC BY samples before playback and render the same sample-backed audio to WAV. Synthesized bodhrán-like percussion, drones and Black MIDI remain part of the mix. No track recordings are included.
+
+## 制作について / AI-generated project
+
+本プロジェクトは、Garashia の指示に基づき、ChatGPT（OpenAI）が生成・実装しました。
+
+This project was generated and developed by ChatGPT (OpenAI) following Garashia's directions.
