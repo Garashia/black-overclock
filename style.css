@@ -12,3 +12,8 @@
 .listen{font-size:11px;color:var(--cyan);border-color:#457f87;background:#13262c;padding:9px 14px}.note-summary{height:62px}
 @media(max-width:900px){.settings-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.monitor{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
 @media(max-width:620px){.settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.monitor{grid-template-columns:1fr;gap:4px;margin-bottom:5px}.monitor .stats{grid-template-columns:1.3fr .8fr 1fr;padding:6px 8px;border-left:1px solid #414459}.monitor .stats small{font-size:8px}.monitor .stats strong{font-size:19px}.monitor .stats div:first-child strong{font-size:24px}.spectrum{padding:4px 6px;gap:1px}.spec-label{font-size:8px}#spectrum{height:25px;min-height:25px;flex:auto}.arena{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:5px}.surface{height:clamp(270px,44vh,420px)}.note-summary{height:56px}.actions button{padding:7px 6px}}
+/* Fixed monitor height: canvas bitmap sizes must not feed back into grid sizing. */
+.monitor{height:76px;grid-template-rows:minmax(0,1fr);align-items:stretch}
+.monitor .stats,.spectrum{min-height:0;overflow:hidden}
+#spectrum{height:42px;max-height:42px;min-height:0;flex:0 0 42px}
+@media(max-width:620px){.monitor{height:auto;grid-template-rows:48px 39px}.spectrum{height:39px}#spectrum{height:24px;max-height:24px;flex:0 0 24px}}
